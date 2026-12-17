@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fortest 3D | موقع ثلاثي الأبعاد تفاعلي</title>
+<meta name="description" content="موقع ثلاثي الأبعاد تفاعلي مبني بـ HTML و Three.js — اسحب، دوّر، وغيّر الأشكال والألوان مباشرة من المتصفح.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#050816; --bg2:#0b1026; --card:rgba(255,255,255,.06);
+    --border:rgba(255,255,255,.12); --text:#f1f5ff; --muted:#a5b4d4;
+    --a:#7c3aed; --b:#06b6d4; --c:#f59e0b; --grad:linear-gradient(135deg,#7c3aed,#06b6d4);
+  }
+  html{scroll-behavior:smooth}
+  body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+  ::selection{background:var(--a);color:#fff}
+  a{color:inherit;text-decoration:none}
+  /* NAV */
+  nav{position:fixed;top:0;right:0;left:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+    padding:16px 5%;background:rgba(5,8,22,.72);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+  .logo{font-family:'Space Grotesk',sans-serif;font-size:1.6rem;font-weight:700;letter-spacing:1px}
+  .logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .links{display:flex;gap:28px;font-weight:600;color:var(--muted)}
+  .links a:hover{color:#fff}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:999px;border:none;cursor:pointer;
+    font-family:'Cairo',sans-serif;font-weight:700;font-size:1rem;transition:.25s}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 8px 30px rgba(124,58,237,.45)}
+  .btn-primary:hover{transform:translateY(-3px);box-shadow:0 14px 36px rgba(6,182,212,.45)}
+  .btn-ghost{background:transparent;color:#fff;border:1px solid var(--border)}
+  .btn-ghost:hover{background:rgba(255,255,255,.08)}
+  /* HERO */
+  .hero{position:relative;min-height:100vh;display:flex;align-items:center;padding:120px 5% 60px;overflow:hidden}
+  #scene{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+  #scene:active{cursor:grabbing}
+  .hero::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(5,8,22,.55) 100%);pointer-events:none}
+  .hero-content{position:relative;z-index:2;max-width:640px;pointer-events:none}
+  .hero-content *{pointer-events:auto}
+  .badge{display:inline-block;padding:7px 16px;border-radius:999px;background:rgba(124,58,237,.18);border:1px solid rgba(124,58,237,.5);
+    color:#c4b5fd;font-weight:700;font-size:.85rem;margin-bottom:20px}
+  h1{font-size:clamp(2.6rem,7vw,4.8rem);font-weight:900;line-height:1.15;margin-bottom:18px}
+  h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);font-size:1.15rem;line-height:1.9;margin-bottom:30px}
+  .hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+  .hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:3;color:var(--muted);font-size:.9rem;
+    background:rgba(0,0,0,.35);padding:8px 18px;border-radius:999px;border:1px solid var(--border);backdrop-filter:blur(8px);white-space:nowrap}
+  /* CONTROL PANEL */
+  .panel{position:absolute;bottom:70px;right:5%;z-index:4;background:rgba(10,14,35,.78);backdrop-filter:blur(16px);
+    border:1px solid var(--border);border-radius:20px;padding:20px;width:280px}
+  .panel h3{font-size:1rem;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .panel label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 6px}
+  .shapes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .shapes button,.colors button{padding:9px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);
+    color:#fff;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;font-size:.85rem;transition:.2s}
+  .shapes button:hover,.colors button:hover{background:rgba(255,255,255,.14)}
+  .shapes button.active{background:var(--grad);border-color:transparent}
+  .colors{display:flex;gap:8px}
+  .colors button{width:38px;height:38px;border-radius:50%;padding:0}
+  .colors button.active{outline:3px solid #fff;outline-offset:2px}
+  input[type=range]{width:100%;accent-color:#7c3aed}
+  .toggles{display:flex;gap:8px;margin-top:14px}
+  .toggles button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;
+    font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;font-size:.82rem}
+  .toggles button.on{background:var(--grad)}
+  /* SECTIONS */
+  section{padding:90px 5%}
+  .sec-head{text-align:center;max-width:700px;margin:0 auto 50px}
+  .sec-head h2{font-size:clamp(1.9rem,4vw,2.8rem);font-weight:900;margin-bottom:12px}
+  .sec-head p{color:var(--muted);line-height:1.9}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;max-width:1200px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:30px;transition:.3s}
+  .card:hover{transform:translateY(-8px);border-color:rgba(124,58,237,.6);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .icon{width:58px;height:58px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.7rem;margin-bottom:18px}
+  .card h3{margin-bottom:10px;font-size:1.2rem}
+  .card p{color:var(--muted);line-height:1.9;font-size:.95rem}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:22px;max-width:1000px;margin:0 auto;text-align:center}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:30px}
+  .stat b{font-family:'Space Grotesk',sans-serif;font-size:2.6rem;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat span{display:block;color:var(--muted);margin-top:6px;font-weight:600}
+  .cta{background:linear-gradient(135deg,rgba(124,58,237,.25),rgba(6,182,212,.18));border:1px solid var(--border);border-radius:28px;
+    max-width:1000px;margin:0 auto;text-align:center;padding:60px 30px}
+  .cta h2{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:14px}
+  .cta p{color:var(--muted);margin-bottom:28px;line-height:1.9}
+  footer{padding:36px 5%;text-align:center;color:var(--muted);border-top:1px solid var(--border);font-size:.9rem}
+  footer b{color:#fff}
+  .reveal{opacity:0;transform:translateY(30px);transition:.7s}
+  .reveal.show{opacity:1;transform:none}
+  @media(max-width:900px){.panel{position:relative;bottom:auto;right:auto;margin:20px auto 0;width:min(92vw,420px)}.hero{flex-direction:column;justify-content:center}.hero-content{text-align:center;margin:0 auto}.hero-btns{justify-content:center}.links{display:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="#home">FOR<span>TEST</span> 3D</a>
+  <div class="links">
+    <a href="#home">الرئيسية</a>
+    <a href="#features">المميزات</a>
+    <a href="#stats">أرقام</a>
+    <a href="#contact">تواصل</a>
+  </div>
+  <a class="btn btn-primary" href="#features">جرّب الآن</a>
+</nav>
+
+<!-- HERO + 3D -->
+<header class="hero" id="home">
+  <canvas id="scene"></canvas>
+  <div class="hero-content">
+    <span class="badge">✨ موقع ثلاثي الأبعاد تفاعلي — HTML + Three.js</span>
+    <h1>استكشف عالمًا<br><span class="grad">ثلاثي الأبعاد</span> حيّ</h1>
+    <p>اسحب بالماوس لتدوير المجسّم، غيّر الشكل واللون والسرعة من لوحة التحكم، وشاهد الجسيمات تتحرك حولك في الوقت الحقيقي — كل ذلك داخل ملف HTML واحد.</p>
+    <div class="hero-btns">
+      <a class="btn btn-primary" href="#features">اكتشف المميزات</a>
+      <button class="btn btn-ghost" onclick="randomize()">🎲 شكل عشوائي</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel">
+    <h3>🎛️ لوحة التحكم ثلاثية الأبعاد</h3>
+    <label>الشكل:</label>
+    <div class="shapes" id="shapes">
+      <button data-shape="knot" class="active">عقدة</button>
+      <button data-shape="ico">عشروني</button>
+      <button data-shape="torus">حلقة</button>
+      <button data-shape="box">مكعب</button>
+    </div>
+    <label>اللون:</label>
+    <div class="colors" id="colors">
+      <button data-color="0x7c3aed" class="active" style="background:#7c3aed" aria-label="بنفسجي"></button>
+      <button data-color="0x06b6d4" style="background:#06b6d4" aria-label="سماوي"></button>
+      <button data-color="0xf59e0b" style="background:#f59e0b" aria-label="برتقالي"></button>
+      <button data-color="0xec4899" style="background:#ec4899" aria-label="وردي"></button>
+      <button data-color="0x22c55e" style="background:#22c55e" aria-label="أخضر"></button>
+    </div>
+    <label>سرعة الدوران: <span id="speedVal">1.0x</span></label>
+    <input type="range" id="speed" min="0" max="3" step="0.1" value="1">
+    <div class="toggles">
+      <button id="rotBtn" class="on">⏸ إيقاف الدوران</button>
+      <button id="wireBtn">▦ الشبكة</button>
+    </div>
+  </div>
+  <div class="hint">🖱️ اسحب للتدوير &nbsp;•&nbsp; عجلة الفأرة للتقريب &nbsp;•&nbsp; انقر مرتين لتغيير اللون</div>
+</header>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="sec-head reveal">
+    <h2>لماذا هذا الموقع؟</h2>
+    <p>موقع خفيف وسريع يعمل مباشرة من GitHub Pages دون أي خادم — افتح الرابط وابدأ اللعب فورًا.</p>
+  </div>
+  <div class="grid">
+    <div class="card reveal"><div class="icon">🧊</div><h3>رسوميات WebGL حقيقية</h3><p>مبني بمكتبة Three.js الشهيرة: إضاءة، ظلال، مواد معدنية، وجسيمات متحركة تُرسم على GPU في متصفحك.</p></div>
+    <div class="card reveal"><div class="icon">🖱️</div><h3>تفاعل كامل</h3><p>اسحب للتدوير، قرّب بعجلة الفأرة، وانقر مرتين لتغيير اللون. كل حركة تُحسب لحظيًا بـ 60 إطارًا في الثانية.</p></div>
+    <div class="card reveal"><div class="icon">🎨</div><h3>أشكال وألوان متعددة</h3><p>بدّل بين العقدة والعشروني والحلقة والمكعب، واختر من 5 ألوان أو فعّل وضع الشبكة الشفاف.</p></div>
+    <div class="card reveal"><div class="icon">⚡</div><h3>ملف واحد فقط</h3><p>كل شيء في <b>index.html</b> واحد — HTML وCSS وJavaScript مضمّنة. سهل التعديل والنشر والمشاركة.</p></div>
+    <div class="card reveal"><div class="icon">📱</div><h3>متجاوب مع كل الشاشات</h3><p>يعمل على الجوال والتابلت والحاسوب، ويدعم اللمس بالسحب والإصبعين للتقريب.</p></div>
+    <div class="card reveal"><div class="icon">🚀</div><h3>نشر مجاني عبر Pages</h3><p>مستضاف على GitHub Pages مجانًا مع HTTPS — شارك الرابط مع أي شخص في العالم.</p></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats" style="padding-top:20px">
+  <div class="sec-head reveal"><h2>أرقام تتحدث</h2></div>
+  <div class="stats">
+    <div class="stat reveal"><b data-count="60">0</b><span>إطار / ثانية</span></div>
+    <div class="stat reveal"><b data-count="4">0</b><span>أشكال ثلاثية الأبعاد</span></div>
+    <div class="stat reveal"><b data-count="5">0</b><span>ألوان جاهزة</span></div>
+    <div class="stat reveal"><b data-count="1">0</b><span>ملف HTML واحد</span></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="contact" style="padding-top:20px">
+  <div class="cta reveal">
+    <h2>جاهز لتجربة ثلاثية الأبعاد؟</h2>
+    <p>الموقع منشور الآن على GitHub Pages — انسخ الرابط وشاركه، أو عدّل الملف وادفع التعديلات ليُحدَّث الموقع تلقائيًا.</p>
+    <a class="btn btn-primary" href="#home">العودة إلى التجربة ↑</a>
+  </div>
+</section>
+
+<footer>
+  <b>Fortest 3D</b> — موقع ثلاثي الأبعاد تفاعلي بـ HTML و Three.js &nbsp;•&nbsp; مستضاف على GitHub Pages &nbsp;•&nbsp; © 2026
+</footer>
+
+<script>
+// ===== THREE.JS SCENE =====
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+camera.position.set(0, 0, 7);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const l1 = new THREE.PointLight(0x7c3aed, 2, 30); l1.position.set(5,5,5); scene.add(l1);
+const l2 = new THREE.PointLight(0x06b6d4, 2, 30); l2.position.set(-5,-3,4); scene.add(l2);
+
+const group = new THREE.Group(); scene.add(group);
+let mesh = null, currentShape = 'knot', currentColor = 0x7c3aed, wire = false;
+let autoRotate = true, speed = 1, targetRX = 0, targetRY = 0, dist = 7;
+
+function makeGeo(s){
+  if(s==='knot') return new THREE.TorusKnotGeometry(1.4, 0.45, 160, 24);
+  if(s==='ico')  return new THREE.IcosahedronGeometry(1.9, 0);
+  if(s==='torus')return new THREE.TorusGeometry(1.6, 0.55, 24, 80);
+  return new THREE.BoxGeometry(2.4, 2.4, 2.4);
+}
+function build(){
+  if(mesh){ group.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+  mesh = new THREE.Mesh(makeGeo(currentShape),
+    new THREE.MeshStandardMaterial({color:currentColor, metalness:.7, roughness:.25, wireframe:wire}));
+  group.add(mesh);
+}
+build();
+
+// Particles
+const pGeo = new THREE.BufferGeometry();
+const N = 900, pos = new Float32Array(N*3);
+for(let i=0;i<N*3;i++) pos[i] = (Math.random()-0.5)*22;
+pGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:0x8b9dff, size:0.045, transparent:true, opacity:.8})));
+
+// Floating mini shapes
+const minis = [];
+[[0x06b6d4,-3.4,1.6,-1],[0xf59e0b,3.6,-1.4,-1],[0xec4899,-3.2,-1.8,-2],[0x22c55e,3.4,1.8,-2]].forEach(([c,x,y,z])=>{
+  const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.32),
+    new THREE.MeshStandardMaterial({color:c, metalness:.6, roughness:.3}));
+  m.position.set(x,y,z); scene.add(m); minis.push(m);
+});
+
+// Interaction: drag + wheel + touch + dblclick
+let dragging=false, px=0, py=0;
+canvas.addEventListener('pointerdown', e=>{dragging=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup', ()=>dragging=false);
+canvas.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  targetRY += (e.clientX-px)*0.008; targetRX += (e.clientY-py)*0.008;
+  px=e.clientX; py=e.clientY;
+});
+canvas.addEventListener('wheel', e=>{ e.preventDefault(); dist = Math.min(12, Math.max(4, dist + e.deltaY*0.01)); }, {passive:false});
+canvas.addEventListener('dblclick', ()=>{ const cols=[0x7c3aed,0x06b6d4,0xf59e0b,0xec4899,0x22c55e];
+  currentColor = cols[(cols.indexOf(currentColor)+1)%cols.length]; build(); });
+
+// Controls
+const shapesEl = document.getElementById('shapes');
+shapesEl.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  shapesEl.querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); currentShape = b.dataset.shape; build();
+});
+const colorsEl = document.getElementById('colors');
+colorsEl.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  colorsEl.querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); currentColor = parseInt(b.dataset.color); build();
+});
+const speedEl = document.getElementById('speed');
+speedEl.addEventListener('input', ()=>{ speed = parseFloat(speedEl.value);
+  document.getElementById('speedVal').textContent = speed.toFixed(1)+'x'; });
+const rotBtn = document.getElementById('rotBtn');
+rotBtn.addEventListener('click', ()=>{ autoRotate=!autoRotate;
+  rotBtn.classList.toggle('on', autoRotate); rotBtn.textContent = autoRotate?'⏸ إيقاف الدوران':'▶ تشغيل الدوران'; });
+const wireBtn = document.getElementById('wireBtn');
+wireBtn.addEventListener('click', ()=>{ wire=!wire; wireBtn.classList.toggle('on', wire); build(); });
+
+function randomize(){
+  const s=[...shapesEl.querySelectorAll('button')], c=[...colorsEl.querySelectorAll('button')];
+  s[Math.floor(Math.random()*s.length)].click(); c[Math.floor(Math.random()*c.length)].click();
+}
+
+// Resize + loop
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+const clock = new THREE.Clock();
+(function loop(){
+  requestAnimationFrame(loop);
+  const t = clock.getElapsedTime();
+  if(autoRotate && !dragging){ targetRY += 0.005*speed; targetRX += 0.002*speed; }
+  group.rotation.y += (targetRY - group.rotation.y)*0.08;
+  group.rotation.x += (targetRX - group.rotation.x)*0.08;
+  group.position.y = Math.sin(t*0.8)*0.25;
+  camera.position.z += (dist - camera.position.z)*0.08;
+  minis.forEach((m,i)=>{ m.rotation.x=t*(0.4+i*0.15); m.rotation.y=t*(0.5+i*0.1); m.position.y += Math.sin(t+i)*0.002; });
+  renderer.render(scene, camera);
+})();
+
+// Reveal on scroll + counters
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('show'); }),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const cio = new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting) return; const el=e.target, end=+el.dataset.count; let v=0;
+  const iv=setInterval(()=>{ v+=Math.max(1,Math.round(end/30)); if(v>=end){v=end;clearInterval(iv)} el.textContent=v; },40);
+  cio.unobserve(el);
+}),{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>cio.observe(el));
+</script>
+</body>
+</html>
